@@ -1,0 +1,587 @@
+<!DOCTYPE html PUBLIC "-//W3C//DTD HTML 4.01//EN" "http://www.w3.org/TR/html4/strict.dtd">
+<html>
+<head>
+  <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  <meta http-equiv="Content-Style-Type" content="text/css">
+  <title></title>
+  <meta name="Generator" content="Cocoa HTML Writer">
+  <meta name="CocoaVersion" content="2575.7">
+  <style type="text/css">
+    p.p1 {margin: 0.0px 0.0px 0.0px 0.0px; font: 12.0px Helvetica}
+    p.p2 {margin: 0.0px 0.0px 0.0px 0.0px; font: 12.0px Helvetica; min-height: 14.0px}
+  </style>
+</head>
+<body>
+<p class="p1">&lt;!-- Chosen Palette: Warm Neutrals &amp; Professional Slate - Uses Stone/Amber/Slate mix for a calm, corporate, yet approachable aesthetic. --&gt;</p>
+<p class="p1">&lt;!-- Application Structure Plan: The application is designed as a dual-mode interface: 'Workflow Simulation' (Task-Oriented) and 'Portfolio Analytics' (Data-Oriented).<span class="Apple-converted-space"> </span></p>
+<p class="p1"><span class="Apple-converted-space">     </span>1. The Workflow Simulation replicates the user's specific request for a Pricing Engine (Dashboard -&gt; Search -&gt; Configure -&gt; Approve), chosen to demonstrate the ease of the proposed UX.<span class="Apple-converted-space"> </span></p>
+<p class="p1"><span class="Apple-converted-space">     </span>2. The Portfolio Analytics section provides the 'Analyst' view, visualizing the current distribution of offers and the potential revenue impact of changes, satisfying the need to 'analyze' the underlying data.<span class="Apple-converted-space"> </span></p>
+<p class="p1"><span class="Apple-converted-space">     </span>User flow is linear within the simulation (Step 1-5) but the user can toggle between Simulation and Analytics at any time to check data context. --&gt;</p>
+<p class="p1">&lt;!-- Visualization &amp; Content Choices:<span class="Apple-converted-space"> </span></p>
+<p class="p1"><span class="Apple-converted-space">     </span>1. Search Table: HTML Table with JS filtering. Goal: Organize. chosen for density and clarity.</p>
+<p class="p1"><span class="Apple-converted-space">     </span>2. Impact Preview Chart: Chart.js Bar Chart. Goal: Compare. Shows 'Current' vs 'Proposed' prices dynamically as the user adjusts the slider.</p>
+<p class="p1"><span class="Apple-converted-space">     </span>3. Approval Threshold Gauge: Chart.js Doughnut/Gauge. Goal: Inform. Visually indicates why a specific approver (Tier 1/2/3) is triggered based on the % change.</p>
+<p class="p1"><span class="Apple-converted-space">     </span>4. Portfolio Distribution: Chart.js Doughnut. Goal: Overview. Shows the breakdown of offers by Region.</p>
+<p class="p1"><span class="Apple-converted-space">     </span>5. Interaction: Vanilla JS event listeners for real-time calculation of prices and dynamic DOM manipulation (hiding/showing sections). --&gt;</p>
+<p class="p1">&lt;!-- CONFIRMATION: NO SVG graphics used. NO Mermaid JS used. --&gt;</p>
+<p class="p2"><br></p>
+<p class="p1">&lt;!DOCTYPE html&gt;</p>
+<p class="p1">&lt;html lang="en"&gt;</p>
+<p class="p1">&lt;head&gt;</p>
+<p class="p1"><span class="Apple-converted-space">    </span>&lt;meta charset="UTF-8"&gt;</p>
+<p class="p1"><span class="Apple-converted-space">    </span>&lt;meta name="viewport" content="width=device-width, initial-scale=1.0"&gt;</p>
+<p class="p1"><span class="Apple-converted-space">    </span>&lt;title&gt;Pricing Strategy &amp; Offer Management System&lt;/title&gt;</p>
+<p class="p1"><span class="Apple-converted-space">    </span>&lt;script src="https://cdn.tailwindcss.com"&gt;&lt;/script&gt;</p>
+<p class="p1"><span class="Apple-converted-space">    </span>&lt;script src="https://cdn.jsdelivr.net/npm/chart.js"&gt;&lt;/script&gt;</p>
+<p class="p1"><span class="Apple-converted-space">    </span>&lt;style&gt;</p>
+<p class="p1"><span class="Apple-converted-space">        </span>/* Typography &amp; Base */</p>
+<p class="p1"><span class="Apple-converted-space">        </span>body { font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; }</p>
+<p class="p2"><span class="Apple-converted-space">        </span></p>
+<p class="p1"><span class="Apple-converted-space">        </span>/* Chart Container Styling - Mandatory Constraint Compliance */</p>
+<p class="p1"><span class="Apple-converted-space">        </span>.chart-container {</p>
+<p class="p1"><span class="Apple-converted-space">            </span>position: relative;</p>
+<p class="p1"><span class="Apple-converted-space">            </span>width: 100%;</p>
+<p class="p1"><span class="Apple-converted-space">            </span>max-width: 600px; /* Constraint: Max Width */</p>
+<p class="p1"><span class="Apple-converted-space">            </span>margin-left: auto;</p>
+<p class="p1"><span class="Apple-converted-space">            </span>margin-right: auto; /* Constraint: Centered */</p>
+<p class="p1"><span class="Apple-converted-space">            </span>height: 300px; /* Constraint: Controlled Height base */</p>
+<p class="p1"><span class="Apple-converted-space">            </span>max-height: 400px; /* Constraint: Max Height */</p>
+<p class="p1"><span class="Apple-converted-space">        </span>}</p>
+<p class="p2"><span class="Apple-converted-space">        </span></p>
+<p class="p1"><span class="Apple-converted-space">        </span>@media (min-width: 768px) {</p>
+<p class="p1"><span class="Apple-converted-space">            </span>.chart-container {</p>
+<p class="p1"><span class="Apple-converted-space">                </span>height: 350px; /* Responsive adjustment */</p>
+<p class="p1"><span class="Apple-converted-space">            </span>}</p>
+<p class="p1"><span class="Apple-converted-space">        </span>}</p>
+<p class="p2"><br></p>
+<p class="p1"><span class="Apple-converted-space">        </span>/* Custom Range Slider Styling for 'Warm' feel */</p>
+<p class="p1"><span class="Apple-converted-space">        </span>input[type=range] {</p>
+<p class="p1"><span class="Apple-converted-space">            </span>-webkit-appearance: none;</p>
+<p class="p1"><span class="Apple-converted-space">            </span>width: 100%;</p>
+<p class="p1"><span class="Apple-converted-space">            </span>background: transparent;</p>
+<p class="p1"><span class="Apple-converted-space">        </span>}</p>
+<p class="p1"><span class="Apple-converted-space">        </span>input[type=range]::-webkit-slider-thumb {</p>
+<p class="p1"><span class="Apple-converted-space">            </span>-webkit-appearance: none;</p>
+<p class="p1"><span class="Apple-converted-space">            </span>height: 24px;</p>
+<p class="p1"><span class="Apple-converted-space">            </span>width: 24px;</p>
+<p class="p1"><span class="Apple-converted-space">            </span>border-radius: 50%;</p>
+<p class="p1"><span class="Apple-converted-space">            </span>background: #d97706; /* Amber-600 */</p>
+<p class="p1"><span class="Apple-converted-space">            </span>cursor: pointer;</p>
+<p class="p1"><span class="Apple-converted-space">            </span>margin-top: -10px;</p>
+<p class="p1"><span class="Apple-converted-space">            </span>box-shadow: 0 2px 6px rgba(0,0,0,0.2);</p>
+<p class="p1"><span class="Apple-converted-space">        </span>}</p>
+<p class="p1"><span class="Apple-converted-space">        </span>input[type=range]::-webkit-slider-runnable-track {</p>
+<p class="p1"><span class="Apple-converted-space">            </span>width: 100%;</p>
+<p class="p1"><span class="Apple-converted-space">            </span>height: 4px;</p>
+<p class="p1"><span class="Apple-converted-space">            </span>cursor: pointer;</p>
+<p class="p1"><span class="Apple-converted-space">            </span>background: #e7e5e4; /* Stone-200 */</p>
+<p class="p1"><span class="Apple-converted-space">            </span>border-radius: 2px;</p>
+<p class="p1"><span class="Apple-converted-space">        </span>}</p>
+<p class="p2"><span class="Apple-converted-space">        </span></p>
+<p class="p1"><span class="Apple-converted-space">        </span>/* Animation Utilities */</p>
+<p class="p1"><span class="Apple-converted-space">        </span>.animate-fade-in { animation: fadeIn 0.5s ease-out forwards; }</p>
+<p class="p1"><span class="Apple-converted-space">        </span>@keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }</p>
+<p class="p1"><span class="Apple-converted-space">    </span>&lt;/style&gt;</p>
+<p class="p1">&lt;/head&gt;</p>
+<p class="p1">&lt;body class="bg-stone-50 text-slate-800 antialiased min-h-screen flex flex-col"&gt;</p>
+<p class="p2"><br></p>
+<p class="p1"><span class="Apple-converted-space">    </span>&lt;!-- Header --&gt;</p>
+<p class="p1"><span class="Apple-converted-space">    </span>&lt;header class="bg-white border-b border-stone-200 sticky top-0 z-50"&gt;</p>
+<p class="p1"><span class="Apple-converted-space">        </span>&lt;div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex justify-between items-center"&gt;</p>
+<p class="p1"><span class="Apple-converted-space">            </span>&lt;div class="flex items-center gap-3"&gt;</p>
+<p class="p1"><span class="Apple-converted-space">                </span>&lt;div class="w-10 h-10 bg-amber-600 rounded-lg flex items-center justify-center text-white text-xl font-bold shadow-sm cursor-default"&gt;</p>
+<p class="p1"><span class="Apple-converted-space">                    </span>&amp;#9881;</p>
+<p class="p1"><span class="Apple-converted-space">                </span>&lt;/div&gt;</p>
+<p class="p1"><span class="Apple-converted-space">                </span>&lt;div&gt;</p>
+<p class="p1"><span class="Apple-converted-space">                    </span>&lt;h1 class="text-xl font-bold tracking-tight text-slate-900"&gt;OfferEngine &lt;span class="text-amber-600"&gt;Architect&lt;/span&gt;&lt;/h1&gt;</p>
+<p class="p1"><span class="Apple-converted-space">                    </span>&lt;p class="text-xs text-slate-500"&gt;Global Pricing Strategy &amp; Workflow&lt;/p&gt;</p>
+<p class="p1"><span class="Apple-converted-space">                </span>&lt;/div&gt;</p>
+<p class="p1"><span class="Apple-converted-space">            </span>&lt;/div&gt;</p>
+<p class="p1"><span class="Apple-converted-space">            </span>&lt;div class="flex gap-4"&gt;</p>
+<p class="p1"><span class="Apple-converted-space">                </span>&lt;button onclick="switchView('simulation')" id="btn-sim" class="px-4 py-2 rounded-full text-sm font-semibold transition-colors bg-stone-100 text-slate-600 hover:bg-amber-50 hover:text-amber-700"&gt;</p>
+<p class="p1"><span class="Apple-converted-space">                    </span>&amp;#9654; Workflow Simulation</p>
+<p class="p1"><span class="Apple-converted-space">                </span>&lt;/button&gt;</p>
+<p class="p1"><span class="Apple-converted-space">                </span>&lt;button onclick="switchView('analytics')" id="btn-ana" class="px-4 py-2 rounded-full text-sm font-semibold transition-colors bg-white text-slate-500 hover:text-slate-800"&gt;</p>
+<p class="p1"><span class="Apple-converted-space">                    </span>&amp;#128202; Portfolio Analytics</p>
+<p class="p1"><span class="Apple-converted-space">                </span>&lt;/button&gt;</p>
+<p class="p1"><span class="Apple-converted-space">            </span>&lt;/div&gt;</p>
+<p class="p1"><span class="Apple-converted-space">        </span>&lt;/div&gt;</p>
+<p class="p1"><span class="Apple-converted-space">    </span>&lt;/header&gt;</p>
+<p class="p2"><br></p>
+<p class="p1"><span class="Apple-converted-space">    </span>&lt;!-- Main Content Area --&gt;</p>
+<p class="p1"><span class="Apple-converted-space">    </span>&lt;main class="flex-grow max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 w-full"&gt;</p>
+<p class="p2"><br></p>
+<p class="p1"><span class="Apple-converted-space">        </span>&lt;!-- VIEW: WORKFLOW SIMULATION --&gt;</p>
+<p class="p1"><span class="Apple-converted-space">        </span>&lt;div id="view-simulation" class="space-y-8 animate-fade-in"&gt;</p>
+<p class="p2"><span class="Apple-converted-space">            </span></p>
+<p class="p1"><span class="Apple-converted-space">            </span>&lt;!-- Intro --&gt;</p>
+<p class="p1"><span class="Apple-converted-space">            </span>&lt;div class="bg-white rounded-xl p-6 shadow-sm border border-stone-100"&gt;</p>
+<p class="p1"><span class="Apple-converted-space">                </span>&lt;h2 class="text-2xl font-bold text-slate-800 mb-2"&gt;Pricing Change Workflow&lt;/h2&gt;</p>
+<p class="p1"><span class="Apple-converted-space">                </span>&lt;p class="text-slate-600 leading-relaxed max-w-3xl"&gt;</p>
+<p class="p1"><span class="Apple-converted-space">                    </span>This module provides a streamlined interface for initiating price adjustments across the global product portfolio. Within this section, users can perform targeted searches, apply percentage-based adjustments, and track the approval routing logic in real-time. This structure ensures that operational changes are grounded in clear business justifications and appropriate risk management.</p>
+<p class="p1"><span class="Apple-converted-space">                </span>&lt;/p&gt;</p>
+<p class="p1"><span class="Apple-converted-space">            </span>&lt;/div&gt;</p>
+<p class="p2"><br></p>
+<p class="p1"><span class="Apple-converted-space">            </span>&lt;!-- Steps Progress --&gt;</p>
+<p class="p1"><span class="Apple-converted-space">            </span>&lt;div class="flex justify-between items-center max-w-3xl mx-auto mb-8 px-4" id="step-indicator"&gt;</p>
+<p class="p1"><span class="Apple-converted-space">                </span>&lt;!-- Populated by JS --&gt;</p>
+<p class="p1"><span class="Apple-converted-space">            </span>&lt;/div&gt;</p>
+<p class="p2"><br></p>
+<p class="p1"><span class="Apple-converted-space">            </span>&lt;!-- STEP 0: DASHBOARD --&gt;</p>
+<p class="p1"><span class="Apple-converted-space">            </span>&lt;div id="step-0" class="step-content"&gt;</p>
+<p class="p1"><span class="Apple-converted-space">                </span>&lt;div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6"&gt;</p>
+<p class="p1"><span class="Apple-converted-space">                    </span>&lt;button class="bg-white p-8 rounded-2xl border border-stone-200 hover:border-amber-400 hover:shadow-lg transition-all text-left group"&gt;</p>
+<p class="p1"><span class="Apple-converted-space">                        </span>&lt;div class="w-12 h-12 bg-emerald-50 text-emerald-600 rounded-xl flex items-center justify-center text-2xl mb-4 group-hover:scale-110 transition-transform"&gt;&amp;#10010;&lt;/div&gt;</p>
+<p class="p1"><span class="Apple-converted-space">                        </span>&lt;h3 class="font-bold text-lg mb-1"&gt;New Offer&lt;/h3&gt;</p>
+<p class="p1"><span class="Apple-converted-space">                        </span>&lt;p class="text-sm text-slate-500"&gt;Create a fresh SKU&lt;/p&gt;</p>
+<p class="p1"><span class="Apple-converted-space">                    </span>&lt;/button&gt;</p>
+<p class="p2"><span class="Apple-converted-space">                    </span></p>
+<p class="p1"><span class="Apple-converted-space">                    </span>&lt;button onclick="goToStep(1)" class="bg-white p-8 rounded-2xl border-2 border-amber-100 ring-4 ring-amber-50/50 hover:border-amber-500 hover:shadow-xl transition-all text-left group relative overflow-hidden"&gt;</p>
+<p class="p1"><span class="Apple-converted-space">                        </span>&lt;div class="absolute top-0 right-0 bg-amber-500 text-white text-xs font-bold px-2 py-1 rounded-bl-lg"&gt;Start Here&lt;/div&gt;</p>
+<p class="p1"><span class="Apple-converted-space">                        </span>&lt;div class="w-12 h-12 bg-blue-50 text-blue-600 rounded-xl flex items-center justify-center text-2xl mb-4 group-hover:scale-110 transition-transform"&gt;&amp;#36;&lt;/div&gt;</p>
+<p class="p1"><span class="Apple-converted-space">                        </span>&lt;h3 class="font-bold text-lg mb-1 text-slate-900"&gt;Price Change&lt;/h3&gt;</p>
+<p class="p1"><span class="Apple-converted-space">                        </span>&lt;p class="text-sm text-slate-500"&gt;Update rates &amp; approve&lt;/p&gt;</p>
+<p class="p1"><span class="Apple-converted-space">                    </span>&lt;/button&gt;</p>
+<p class="p2"><br></p>
+<p class="p1"><span class="Apple-converted-space">                    </span>&lt;button class="bg-white p-8 rounded-2xl border border-stone-200 hover:border-purple-400 hover:shadow-lg transition-all text-left group"&gt;</p>
+<p class="p1"><span class="Apple-converted-space">                        </span>&lt;div class="w-12 h-12 bg-purple-50 text-purple-600 rounded-xl flex items-center justify-center text-2xl mb-4 group-hover:scale-110 transition-transform"&gt;&amp;#128230;&lt;/div&gt;</p>
+<p class="p1"><span class="Apple-converted-space">                        </span>&lt;h3 class="font-bold text-lg mb-1"&gt;Bundle&lt;/h3&gt;</p>
+<p class="p1"><span class="Apple-converted-space">                        </span>&lt;p class="text-sm text-slate-500"&gt;Group existing SKUs&lt;/p&gt;</p>
+<p class="p1"><span class="Apple-converted-space">                    </span>&lt;/button&gt;</p>
+<p class="p2"><br></p>
+<p class="p1"><span class="Apple-converted-space">                    </span>&lt;button class="bg-white p-8 rounded-2xl border border-stone-200 hover:border-orange-400 hover:shadow-lg transition-all text-left group"&gt;</p>
+<p class="p1"><span class="Apple-converted-space">                        </span>&lt;div class="w-12 h-12 bg-orange-50 text-orange-600 rounded-xl flex items-center justify-center text-2xl mb-4 group-hover:scale-110 transition-transform"&gt;&amp;#127991;&lt;/div&gt;</p>
+<p class="p1"><span class="Apple-converted-space">                        </span>&lt;h3 class="font-bold text-lg mb-1"&gt;Rebrand&lt;/h3&gt;</p>
+<p class="p1"><span class="Apple-converted-space">                        </span>&lt;p class="text-sm text-slate-500"&gt;Update metadata&lt;/p&gt;</p>
+<p class="p1"><span class="Apple-converted-space">                    </span>&lt;/button&gt;</p>
+<p class="p1"><span class="Apple-converted-space">                </span>&lt;/div&gt;</p>
+<p class="p1"><span class="Apple-converted-space">            </span>&lt;/div&gt;</p>
+<p class="p2"><br></p>
+<p class="p1"><span class="Apple-converted-space">            </span>&lt;!-- STEP 1: SEARCH &amp; SELECT --&gt;</p>
+<p class="p1"><span class="Apple-converted-space">            </span>&lt;div id="step-1" class="step-content hidden"&gt;</p>
+<p class="p1"><span class="Apple-converted-space">                </span>&lt;div class="bg-white rounded-2xl border border-stone-200 overflow-hidden shadow-sm"&gt;</p>
+<p class="p1"><span class="Apple-converted-space">                    </span>&lt;div class="p-6 border-b border-stone-100 bg-stone-50/50"&gt;</p>
+<p class="p1"><span class="Apple-converted-space">                        </span>&lt;h3 class="text-lg font-bold mb-4"&gt;Select Target Offers&lt;/h3&gt;</p>
+<p class="p1"><span class="Apple-converted-space">                        </span>&lt;div class="relative max-w-2xl"&gt;</p>
+<p class="p1"><span class="Apple-converted-space">                            </span>&lt;span class="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400 text-lg"&gt;&amp;#128269;&lt;/span&gt;</p>
+<p class="p1"><span class="Apple-converted-space">                            </span>&lt;input type="text" id="offer-search" placeholder="Type 'Zoom Phone' to filter..."<span class="Apple-converted-space"> </span></p>
+<p class="p1"><span class="Apple-converted-space">                                   </span>class="w-full pl-12 pr-4 py-3 rounded-xl border border-stone-300 focus:ring-2 focus:ring-amber-500 focus:border-amber-500 outline-none transition-all"</p>
+<p class="p1"><span class="Apple-converted-space">                                   </span>oninput="filterOffers()"&gt;</p>
+<p class="p1"><span class="Apple-converted-space">                        </span>&lt;/div&gt;</p>
+<p class="p1"><span class="Apple-converted-space">                    </span>&lt;/div&gt;</p>
+<p class="p2"><span class="Apple-converted-space">                    </span></p>
+<p class="p1"><span class="Apple-converted-space">                    </span>&lt;div class="overflow-x-auto"&gt;</p>
+<p class="p1"><span class="Apple-converted-space">                        </span>&lt;table class="w-full text-left border-collapse"&gt;</p>
+<p class="p1"><span class="Apple-converted-space">                            </span>&lt;thead class="bg-stone-100 text-stone-600 text-xs uppercase font-bold tracking-wider"&gt;</p>
+<p class="p1"><span class="Apple-converted-space">                                </span>&lt;tr&gt;</p>
+<p class="p1"><span class="Apple-converted-space">                                    </span>&lt;th class="px-6 py-4 w-16 text-center"&gt;</p>
+<p class="p1"><span class="Apple-converted-space">                                        </span>&lt;input type="checkbox" id="select-all" onclick="toggleSelectAll()" class="w-5 h-5 rounded border-stone-300 text-amber-600 focus:ring-amber-500 cursor-pointer"&gt;</p>
+<p class="p1"><span class="Apple-converted-space">                                    </span>&lt;/th&gt;</p>
+<p class="p1"><span class="Apple-converted-space">                                    </span>&lt;th class="px-6 py-4"&gt;Offer Name&lt;/th&gt;</p>
+<p class="p1"><span class="Apple-converted-space">                                    </span>&lt;th class="px-6 py-4"&gt;Region&lt;/th&gt;</p>
+<p class="p1"><span class="Apple-converted-space">                                    </span>&lt;th class="px-6 py-4"&gt;Cycle&lt;/th&gt;</p>
+<p class="p1"><span class="Apple-converted-space">                                    </span>&lt;th class="px-6 py-4 text-right"&gt;Current Price&lt;/th&gt;</p>
+<p class="p1"><span class="Apple-converted-space">                                </span>&lt;/tr&gt;</p>
+<p class="p1"><span class="Apple-converted-space">                            </span>&lt;/thead&gt;</p>
+<p class="p1"><span class="Apple-converted-space">                            </span>&lt;tbody id="offers-table-body" class="divide-y divide-stone-100"&gt;</p>
+<p class="p1"><span class="Apple-converted-space">                                </span>&lt;!-- Populated by JS --&gt;</p>
+<p class="p1"><span class="Apple-converted-space">                            </span>&lt;/tbody&gt;</p>
+<p class="p1"><span class="Apple-converted-space">                        </span>&lt;/table&gt;</p>
+<p class="p1"><span class="Apple-converted-space">                    </span>&lt;/div&gt;</p>
+<p class="p2"><br></p>
+<p class="p1"><span class="Apple-converted-space">                    </span>&lt;div class="p-4 bg-stone-50 border-t border-stone-200 flex justify-between items-center"&gt;</p>
+<p class="p1"><span class="Apple-converted-space">                        </span>&lt;button onclick="goToStep(0)" class="text-slate-500 font-bold hover:text-slate-800"&gt;Cancel&lt;/button&gt;</p>
+<p class="p1"><span class="Apple-converted-space">                        </span>&lt;div class="flex items-center gap-4"&gt;</p>
+<p class="p1"><span class="Apple-converted-space">                            </span>&lt;span class="text-sm font-medium text-slate-500" id="selection-count"&gt;0 Selected&lt;/span&gt;</p>
+<p class="p1"><span class="Apple-converted-space">                            </span>&lt;button onclick="goToStep(2)" id="btn-step1-next" disabled class="bg-slate-900 text-white px-6 py-2 rounded-lg font-bold disabled:opacity-50 disabled:cursor-not-allowed hover:bg-amber-600 transition-colors"&gt;</p>
+<p class="p1"><span class="Apple-converted-space">                                </span>Configure Change &amp;#8594;</p>
+<p class="p1"><span class="Apple-converted-space">                            </span>&lt;/button&gt;</p>
+<p class="p1"><span class="Apple-converted-space">                        </span>&lt;/div&gt;</p>
+<p class="p1"><span class="Apple-converted-space">                    </span>&lt;/div&gt;</p>
+<p class="p1"><span class="Apple-converted-space">                </span>&lt;/div&gt;</p>
+<p class="p1"><span class="Apple-converted-space">            </span>&lt;/div&gt;</p>
+<p class="p2"><br></p>
+<p class="p1"><span class="Apple-converted-space">            </span>&lt;!-- STEP 2: CONFIGURE --&gt;</p>
+<p class="p1"><span class="Apple-converted-space">            </span>&lt;div id="step-2" class="step-content hidden"&gt;</p>
+<p class="p1"><span class="Apple-converted-space">                </span>&lt;div class="grid grid-cols-1 lg:grid-cols-3 gap-8"&gt;</p>
+<p class="p1"><span class="Apple-converted-space">                    </span>&lt;!-- Config Panel --&gt;</p>
+<p class="p1"><span class="Apple-converted-space">                    </span>&lt;div class="lg:col-span-2 space-y-6"&gt;</p>
+<p class="p1"><span class="Apple-converted-space">                        </span>&lt;div class="bg-white p-6 rounded-2xl border border-stone-200 shadow-sm"&gt;</p>
+<p class="p1"><span class="Apple-converted-space">                            </span>&lt;h3 class="text-lg font-bold mb-6"&gt;Adjustment Parameters&lt;/h3&gt;</p>
+<p class="p2"><span class="Apple-converted-space">                            </span></p>
+<p class="p1"><span class="Apple-converted-space">                            </span>&lt;!-- Direction --&gt;</p>
+<p class="p1"><span class="Apple-converted-space">                            </span>&lt;div class="mb-8"&gt;</p>
+<p class="p1"><span class="Apple-converted-space">                                </span>&lt;label class="block text-xs font-bold text-slate-400 uppercase tracking-wider mb-3"&gt;Direction&lt;/label&gt;</p>
+<p class="p1"><span class="Apple-converted-space">                                </span>&lt;div class="flex gap-4"&gt;</p>
+<p class="p1"><span class="Apple-converted-space">                                    </span>&lt;button onclick="setDirection('uplift')" id="btn-uplift" class="flex-1 p-4 border-2 rounded-xl flex items-center justify-center gap-2 font-bold transition-all bg-amber-50 border-amber-500 text-amber-700"&gt;</p>
+<p class="p1"><span class="Apple-converted-space">                                        </span>&lt;span class="text-xl"&gt;&amp;#8593;&lt;/span&gt; Price Uplift</p>
+<p class="p1"><span class="Apple-converted-space">                                    </span>&lt;/button&gt;</p>
+<p class="p1"><span class="Apple-converted-space">                                    </span>&lt;button onclick="setDirection('reduction')" id="btn-reduction" class="flex-1 p-4 border-2 rounded-xl flex items-center justify-center gap-2 font-bold transition-all border-stone-200 text-slate-400 hover:border-stone-300"&gt;</p>
+<p class="p1"><span class="Apple-converted-space">                                        </span>&lt;span class="text-xl"&gt;&amp;#8595;&lt;/span&gt; Reduction</p>
+<p class="p1"><span class="Apple-converted-space">                                    </span>&lt;/button&gt;</p>
+<p class="p1"><span class="Apple-converted-space">                                </span>&lt;/div&gt;</p>
+<p class="p1"><span class="Apple-converted-space">                            </span>&lt;/div&gt;</p>
+<p class="p2"><br></p>
+<p class="p1"><span class="Apple-converted-space">                            </span>&lt;!-- Percentage Slider --&gt;</p>
+<p class="p1"><span class="Apple-converted-space">                            </span>&lt;div class="mb-8"&gt;</p>
+<p class="p1"><span class="Apple-converted-space">                                </span>&lt;label class="block text-xs font-bold text-slate-400 uppercase tracking-wider mb-3"&gt;Percentage&lt;/label&gt;</p>
+<p class="p1"><span class="Apple-converted-space">                                </span>&lt;div class="bg-stone-50 p-6 rounded-xl border border-stone-200"&gt;</p>
+<p class="p1"><span class="Apple-converted-space">                                    </span>&lt;div class="flex justify-between items-end mb-4"&gt;</p>
+<p class="p1"><span class="Apple-converted-space">                                        </span>&lt;span class="text-slate-500 font-medium"&gt;Magnitude&lt;/span&gt;</p>
+<p class="p1"><span class="Apple-converted-space">                                        </span>&lt;span class="text-4xl font-bold text-slate-800" id="percentage-display"&gt;15%&lt;/span&gt;</p>
+<p class="p1"><span class="Apple-converted-space">                                    </span>&lt;/div&gt;</p>
+<p class="p1"><span class="Apple-converted-space">                                    </span>&lt;input type="range" id="percentage-slider" min="1" max="30" value="15" step="1" oninput="updateConfig()"&gt;</p>
+<p class="p1"><span class="Apple-converted-space">                                    </span>&lt;div class="flex justify-between text-xs text-slate-400 mt-2"&gt;</p>
+<p class="p1"><span class="Apple-converted-space">                                        </span>&lt;span&gt;1%&lt;/span&gt;</p>
+<p class="p1"><span class="Apple-converted-space">                                        </span>&lt;span&gt;Tier 1 Limit (5%)&lt;/span&gt;</p>
+<p class="p1"><span class="Apple-converted-space">                                        </span>&lt;span&gt;Tier 2 Limit (15%)&lt;/span&gt;</p>
+<p class="p1"><span class="Apple-converted-space">                                        </span>&lt;span&gt;30%&lt;/span&gt;</p>
+<p class="p1"><span class="Apple-converted-space">                                    </span>&lt;/div&gt;</p>
+<p class="p1"><span class="Apple-converted-space">                                </span>&lt;/div&gt;</p>
+<p class="p1"><span class="Apple-converted-space">                            </span>&lt;/div&gt;</p>
+<p class="p2"><br></p>
+<p class="p1"><span class="Apple-converted-space">                            </span>&lt;!-- Reason --&gt;</p>
+<p class="p1"><span class="Apple-converted-space">                            </span>&lt;div&gt;</p>
+<p class="p1"><span class="Apple-converted-space">                                </span>&lt;label class="block text-xs font-bold text-slate-400 uppercase tracking-wider mb-3"&gt;Justification&lt;/label&gt;</p>
+<p class="p1"><span class="Apple-converted-space">                                </span>&lt;textarea id="reason-input" class="w-full p-4 border border-stone-200 rounded-xl focus:ring-2 focus:ring-amber-500 outline-none h-24 resize-none" placeholder="Enter business reason for this price change (Required)..." oninput="checkConfigValidity()"&gt;&lt;/textarea&gt;</p>
+<p class="p1"><span class="Apple-converted-space">                            </span>&lt;/div&gt;</p>
+<p class="p1"><span class="Apple-converted-space">                        </span>&lt;/div&gt;</p>
+<p class="p1"><span class="Apple-converted-space">                    </span>&lt;/div&gt;</p>
+<p class="p2"><br></p>
+<p class="p1"><span class="Apple-converted-space">                    </span>&lt;!-- Impact &amp; Approval Panel --&gt;</p>
+<p class="p1"><span class="Apple-converted-space">                    </span>&lt;div class="lg:col-span-1 space-y-6"&gt;</p>
+<p class="p1"><span class="Apple-converted-space">                        </span>&lt;!-- Chart: Impact Preview --&gt;</p>
+<p class="p1"><span class="Apple-converted-space">                        </span>&lt;div class="bg-white p-6 rounded-2xl border border-stone-200 shadow-sm"&gt;</p>
+<p class="p1"><span class="Apple-converted-space">                            </span>&lt;h4 class="text-sm font-bold text-slate-600 mb-4"&gt;Impact Preview (First 3 Items)&lt;/h4&gt;</p>
+<p class="p1"><span class="Apple-converted-space">                            </span>&lt;div class="chart-container"&gt;</p>
+<p class="p1"><span class="Apple-converted-space">                                </span>&lt;canvas id="impactChart"&gt;&lt;/canvas&gt;</p>
+<p class="p1"><span class="Apple-converted-space">                            </span>&lt;/div&gt;</p>
+<p class="p1"><span class="Apple-converted-space">                        </span>&lt;/div&gt;</p>
+<p class="p2"><br></p>
+<p class="p1"><span class="Apple-converted-space">                        </span>&lt;!-- Approval Routing --&gt;</p>
+<p class="p1"><span class="Apple-converted-space">                        </span>&lt;div class="bg-slate-900 text-white p-6 rounded-2xl shadow-lg"&gt;</p>
+<p class="p1"><span class="Apple-converted-space">                            </span>&lt;h4 class="text-sm font-bold text-slate-400 mb-2 uppercase tracking-wide"&gt;Approval Routing&lt;/h4&gt;</p>
+<p class="p1"><span class="Apple-converted-space">                            </span>&lt;div class="flex items-center gap-4 mb-4"&gt;</p>
+<p class="p1"><span class="Apple-converted-space">                                </span>&lt;div class="w-12 h-12 rounded-full bg-slate-700 flex items-center justify-center text-2xl" id="approver-avatar"&gt;</p>
+<p class="p1"><span class="Apple-converted-space">                                    </span>&amp;#128100;</p>
+<p class="p1"><span class="Apple-converted-space">                                </span>&lt;/div&gt;</p>
+<p class="p1"><span class="Apple-converted-space">                                </span>&lt;div&gt;</p>
+<p class="p1"><span class="Apple-converted-space">                                    </span>&lt;p class="font-bold text-lg" id="approver-name"&gt;Sarah Jenkins&lt;/p&gt;</p>
+<p class="p1"><span class="Apple-converted-space">                                    </span>&lt;p class="text-sm text-amber-400" id="approver-role"&gt;Regional Finance Director&lt;/p&gt;</p>
+<p class="p1"><span class="Apple-converted-space">                                </span>&lt;/div&gt;</p>
+<p class="p1"><span class="Apple-converted-space">                            </span>&lt;/div&gt;</p>
+<p class="p1"><span class="Apple-converted-space">                            </span>&lt;div class="bg-slate-800 p-3 rounded-lg border border-slate-700"&gt;</p>
+<p class="p1"><span class="Apple-converted-space">                                </span>&lt;p class="text-xs text-slate-300 leading-relaxed" id="approver-logic"&gt;</p>
+<p class="p1"><span class="Apple-converted-space">                                    </span>Change is between 5% and 15%. Requires Tier 2 Regional Approval.</p>
+<p class="p1"><span class="Apple-converted-space">                                </span>&lt;/p&gt;</p>
+<p class="p1"><span class="Apple-converted-space">                            </span>&lt;/div&gt;</p>
+<p class="p1"><span class="Apple-converted-space">                            </span>&lt;button onclick="goToStep(3)" id="btn-submit-approval" disabled class="w-full mt-6 bg-amber-600 hover:bg-amber-700 text-white font-bold py-3 rounded-xl transition-colors disabled:opacity-50 disabled:cursor-not-allowed"&gt;</p>
+<p class="p1"><span class="Apple-converted-space">                                </span>Submit for Approval</p>
+<p class="p1"><span class="Apple-converted-space">                            </span>&lt;/button&gt;</p>
+<p class="p1"><span class="Apple-converted-space">                        </span>&lt;/div&gt;</p>
+<p class="p1"><span class="Apple-converted-space">                    </span>&lt;/div&gt;</p>
+<p class="p1"><span class="Apple-converted-space">                </span>&lt;/div&gt;</p>
+<p class="p1"><span class="Apple-converted-space">            </span>&lt;/div&gt;</p>
+<p class="p2"><br></p>
+<p class="p1"><span class="Apple-converted-space">            </span>&lt;!-- STEP 3: WORKFLOW SIMULATION --&gt;</p>
+<p class="p1"><span class="Apple-converted-space">            </span>&lt;div id="step-3" class="step-content hidden text-center py-12"&gt;</p>
+<p class="p1"><span class="Apple-converted-space">                </span>&lt;div class="w-24 h-24 bg-green-100 text-green-600 rounded-full flex items-center justify-center text-4xl mx-auto mb-6 animate-bounce"&gt;</p>
+<p class="p1"><span class="Apple-converted-space">                    </span>&amp;#10003;</p>
+<p class="p1"><span class="Apple-converted-space">                </span>&lt;/div&gt;</p>
+<p class="p1"><span class="Apple-converted-space">                </span>&lt;h2 class="text-3xl font-bold text-slate-800 mb-2"&gt;Request Submitted&lt;/h2&gt;</p>
+<p class="p1"><span class="Apple-converted-space">                </span>&lt;p class="text-slate-500 mb-8"&gt;Notification sent to &lt;span id="success-approver" class="font-bold text-slate-800"&gt;Sarah Jenkins&lt;/span&gt;.&lt;/p&gt;</p>
+<p class="p2"><span class="Apple-converted-space">                </span></p>
+<p class="p1"><span class="Apple-converted-space">                </span>&lt;div class="max-w-md mx-auto bg-white p-6 rounded-xl border border-stone-200 text-left mb-8"&gt;</p>
+<p class="p1"><span class="Apple-converted-space">                    </span>&lt;p class="text-xs text-slate-400 uppercase font-bold mb-2"&gt;Simulation Control&lt;/p&gt;</p>
+<p class="p1"><span class="Apple-converted-space">                    </span>&lt;p class="text-sm text-slate-600 mb-4"&gt;In a real scenario, the approver would receive an email. For this demo, proceed as the Approver to see the evaluation view.&lt;/p&gt;</p>
+<p class="p1"><span class="Apple-converted-space">                    </span>&lt;button onclick="goToStep(4)" class="w-full border-2 border-slate-900 text-slate-900 font-bold py-3 rounded-xl hover:bg-slate-900 hover:text-white transition-colors"&gt;</p>
+<p class="p1"><span class="Apple-converted-space">                        </span>Simulate Approver Login</p>
+<p class="p1"><span class="Apple-converted-space">                    </span>&lt;/button&gt;</p>
+<p class="p1"><span class="Apple-converted-space">                </span>&lt;/div&gt;</p>
+<p class="p1"><span class="Apple-converted-space">            </span>&lt;/div&gt;</p>
+<p class="p2"><br></p>
+<p class="p1"><span class="Apple-converted-space">             </span>&lt;!-- STEP 4: APPROVER VIEW --&gt;</p>
+<p class="p1"><span class="Apple-converted-space">             </span>&lt;div id="step-4" class="step-content hidden"&gt;</p>
+<p class="p1"><span class="Apple-converted-space">                 </span>&lt;div class="bg-amber-50 border-l-4 border-amber-500 p-4 mb-8"&gt;</p>
+<p class="p1"><span class="Apple-converted-space">                     </span>&lt;p class="text-amber-800 font-medium text-sm"&gt;&lt;strong&gt;Roleplay Mode:&lt;/strong&gt; You are now viewing this as the Finance Director. This view provides data-rich context to support a final decision.&lt;/p&gt;</p>
+<p class="p1"><span class="Apple-converted-space">                 </span>&lt;/div&gt;</p>
+<p class="p2"><br></p>
+<p class="p1"><span class="Apple-converted-space">                 </span>&lt;div class="bg-white rounded-2xl border border-stone-200 shadow-sm overflow-hidden"&gt;</p>
+<p class="p1"><span class="Apple-converted-space">                     </span>&lt;div class="p-6 border-b border-stone-100 flex justify-between items-center"&gt;</p>
+<p class="p1"><span class="Apple-converted-space">                         </span>&lt;div&gt;</p>
+<p class="p1"><span class="Apple-converted-space">                            </span>&lt;h3 class="text-xl font-bold"&gt;Price Change Request #9921&lt;/h3&gt;</p>
+<p class="p1"><span class="Apple-converted-space">                            </span>&lt;p class="text-sm text-slate-500"&gt;Submitted by Pricing Lead&lt;/p&gt;</p>
+<p class="p1"><span class="Apple-converted-space">                         </span>&lt;/div&gt;</p>
+<p class="p1"><span class="Apple-converted-space">                         </span>&lt;div class="flex gap-3"&gt;</p>
+<p class="p1"><span class="Apple-converted-space">                             </span>&lt;button class="px-4 py-2 text-red-600 font-bold hover:bg-red-50 rounded-lg"&gt;Reject&lt;/button&gt;</p>
+<p class="p1"><span class="Apple-converted-space">                             </span>&lt;button onclick="goToStep(5)" class="px-6 py-2 bg-emerald-600 text-white font-bold rounded-lg hover:bg-emerald-700 shadow-sm"&gt;Approve &amp; Publish&lt;/button&gt;</p>
+<p class="p1"><span class="Apple-converted-space">                         </span>&lt;/div&gt;</p>
+<p class="p1"><span class="Apple-converted-space">                     </span>&lt;/div&gt;</p>
+<p class="p1"><span class="Apple-converted-space">                     </span>&lt;div class="p-6 grid grid-cols-1 md:grid-cols-2 gap-8"&gt;</p>
+<p class="p1"><span class="Apple-converted-space">                         </span>&lt;div&gt;</p>
+<p class="p1"><span class="Apple-converted-space">                             </span>&lt;h4 class="text-xs font-bold text-slate-400 uppercase mb-4"&gt;Change Summary&lt;/h4&gt;</p>
+<p class="p1"><span class="Apple-converted-space">                             </span>&lt;ul class="space-y-3"&gt;</p>
+<p class="p1"><span class="Apple-converted-space">                                 </span>&lt;li class="flex justify-between text-sm"&gt;&lt;span class="text-slate-500"&gt;Direction:&lt;/span&gt; &lt;span class="font-bold text-slate-800" id="review-dir"&gt;Uplift&lt;/span&gt;&lt;/li&gt;</p>
+<p class="p1"><span class="Apple-converted-space">                                 </span>&lt;li class="flex justify-between text-sm"&gt;&lt;span class="text-slate-500"&gt;Magnitude:&lt;/span&gt; &lt;span class="font-bold text-blue-600" id="review-pct"&gt;15%&lt;/span&gt;&lt;/li&gt;</p>
+<p class="p1"><span class="Apple-converted-space">                                 </span>&lt;li class="flex justify-between text-sm"&gt;&lt;span class="text-slate-500"&gt;Reason:&lt;/span&gt; &lt;span class="italic text-slate-600" id="review-reason"&gt;--&lt;/span&gt;&lt;/li&gt;</p>
+<p class="p1"><span class="Apple-converted-space">                             </span>&lt;/ul&gt;</p>
+<p class="p1"><span class="Apple-converted-space">                         </span>&lt;/div&gt;</p>
+<p class="p1"><span class="Apple-converted-space">                         </span>&lt;div&gt;</p>
+<p class="p1"><span class="Apple-converted-space">                            </span>&lt;h4 class="text-xs font-bold text-slate-400 uppercase mb-4"&gt;Impact Analysis&lt;/h4&gt;</p>
+<p class="p1"><span class="Apple-converted-space">                            </span>&lt;div class="chart-container" style="height: 200px;"&gt;</p>
+<p class="p1"><span class="Apple-converted-space">                                </span>&lt;canvas id="approverChart"&gt;&lt;/canvas&gt;</p>
+<p class="p1"><span class="Apple-converted-space">                            </span>&lt;/div&gt;</p>
+<p class="p1"><span class="Apple-converted-space">                         </span>&lt;/div&gt;</p>
+<p class="p1"><span class="Apple-converted-space">                     </span>&lt;/div&gt;</p>
+<p class="p1"><span class="Apple-converted-space">                 </span>&lt;/div&gt;</p>
+<p class="p1"><span class="Apple-converted-space">             </span>&lt;/div&gt;</p>
+<p class="p2"><br></p>
+<p class="p1"><span class="Apple-converted-space">             </span>&lt;!-- STEP 5: FINAL SUCCESS --&gt;</p>
+<p class="p1"><span class="Apple-converted-space">             </span>&lt;div id="step-5" class="step-content hidden text-center py-20"&gt;</p>
+<p class="p1"><span class="Apple-converted-space">                </span>&lt;h2 class="text-4xl font-bold text-slate-800 mb-4"&gt;Changes Live&lt;/h2&gt;</p>
+<p class="p1"><span class="Apple-converted-space">                </span>&lt;p class="text-slate-600 max-w-lg mx-auto mb-12"&gt;The system has finalized the pricing update. New rates will be automatically reflected across all billing platforms effective &lt;strong&gt;March 1st&lt;/strong&gt;. An audit log has been generated for internal compliance tracking.&lt;/p&gt;</p>
+<p class="p1"><span class="Apple-converted-space">                </span>&lt;button onclick="location.reload()" class="text-amber-600 font-bold hover:underline"&gt;Start New Workflow&lt;/button&gt;</p>
+<p class="p1"><span class="Apple-converted-space">             </span>&lt;/div&gt;</p>
+<p class="p2"><br></p>
+<p class="p1"><span class="Apple-converted-space">        </span>&lt;/div&gt;</p>
+<p class="p2"><br></p>
+<p class="p1"><span class="Apple-converted-space">        </span>&lt;!-- VIEW: ANALYTICS REPORT --&gt;</p>
+<p class="p1"><span class="Apple-converted-space">        </span>&lt;div id="view-analytics" class="hidden space-y-8 animate-fade-in"&gt;</p>
+<p class="p1"><span class="Apple-converted-space">            </span>&lt;!-- Intro --&gt;</p>
+<p class="p1"><span class="Apple-converted-space">            </span>&lt;div class="bg-white rounded-xl p-6 shadow-sm border border-stone-100"&gt;</p>
+<p class="p1"><span class="Apple-converted-space">                </span>&lt;h2 class="text-2xl font-bold text-slate-800 mb-2"&gt;Portfolio Analytics&lt;/h2&gt;</p>
+<p class="p1"><span class="Apple-converted-space">                </span>&lt;p class="text-slate-600 leading-relaxed max-w-4xl"&gt;</p>
+<p class="p1"><span class="Apple-converted-space">                    </span>The Analytics dashboard provides a high-level overview of the current offer portfolio. By examining regional distribution and price tier concentration, stakeholders can identify markets that may be underpriced or where bundling strategies could drive higher ARPU. This data-driven perspective is essential before initiating the workflow simulation.</p>
+<p class="p1"><span class="Apple-converted-space">                </span>&lt;/p&gt;</p>
+<p class="p1"><span class="Apple-converted-space">            </span>&lt;/div&gt;</p>
+<p class="p2"><br></p>
+<p class="p1"><span class="Apple-converted-space">            </span>&lt;!-- Dashboard Grid --&gt;</p>
+<p class="p1"><span class="Apple-converted-space">            </span>&lt;div class="grid grid-cols-1 md:grid-cols-2 gap-6"&gt;</p>
+<p class="p2"><span class="Apple-converted-space">                </span></p>
+<p class="p1"><span class="Apple-converted-space">                </span>&lt;!-- Chart 1: Regional Distribution --&gt;</p>
+<p class="p1"><span class="Apple-converted-space">                </span>&lt;div class="bg-white p-6 rounded-2xl border border-stone-200 shadow-sm flex flex-col"&gt;</p>
+<p class="p1"><span class="Apple-converted-space">                    </span>&lt;h3 class="font-bold text-slate-700 mb-1"&gt;Offer Distribution by Region&lt;/h3&gt;</p>
+<p class="p1"><span class="Apple-converted-space">                    </span>&lt;p class="text-xs text-slate-400 mb-4"&gt;Breakdown of active SKUs per market&lt;/p&gt;</p>
+<p class="p1"><span class="Apple-converted-space">                    </span>&lt;div class="chart-container flex-grow"&gt;</p>
+<p class="p1"><span class="Apple-converted-space">                        </span>&lt;canvas id="regionChart"&gt;&lt;/canvas&gt;</p>
+<p class="p1"><span class="Apple-converted-space">                    </span>&lt;/div&gt;</p>
+<p class="p1"><span class="Apple-converted-space">                </span>&lt;/div&gt;</p>
+<p class="p2"><br></p>
+<p class="p1"><span class="Apple-converted-space">                </span>&lt;!-- Chart 2: Price Tiers --&gt;</p>
+<p class="p1"><span class="Apple-converted-space">                </span>&lt;div class="bg-white p-6 rounded-2xl border border-stone-200 shadow-sm flex flex-col"&gt;</p>
+<p class="p1"><span class="Apple-converted-space">                    </span>&lt;h3 class="font-bold text-slate-700 mb-1"&gt;Current Price Tier Analysis&lt;/h3&gt;</p>
+<p class="p1"><span class="Apple-converted-space">                    </span>&lt;p class="text-xs text-slate-400 mb-4"&gt;Number of offers within price ranges (USD eq)&lt;/p&gt;</p>
+<p class="p1"><span class="Apple-converted-space">                    </span>&lt;div class="chart-container flex-grow"&gt;</p>
+<p class="p1"><span class="Apple-converted-space">                        </span>&lt;canvas id="priceDistChart"&gt;&lt;/canvas&gt;</p>
+<p class="p1"><span class="Apple-converted-space">                    </span>&lt;/div&gt;</p>
+<p class="p1"><span class="Apple-converted-space">                </span>&lt;/div&gt;</p>
+<p class="p2"><br></p>
+<p class="p1"><span class="Apple-converted-space">            </span>&lt;/div&gt;</p>
+<p class="p1"><span class="Apple-converted-space">        </span>&lt;/div&gt;</p>
+<p class="p2"><br></p>
+<p class="p1"><span class="Apple-converted-space">    </span>&lt;/main&gt;</p>
+<p class="p2"><br></p>
+<p class="p1"><span class="Apple-converted-space">    </span>&lt;script&gt;</p>
+<p class="p1"><span class="Apple-converted-space">        </span>// --- DATA STORE ---</p>
+<p class="p1"><span class="Apple-converted-space">        </span>const OFFERS = [</p>
+<p class="p1"><span class="Apple-converted-space">            </span>{ id: '1', name: 'Zoom Phone AU/NZ Metered Calling User', region: 'AU/NZ', cycle: 'Monthly', price: 10.00, currency: 'AUD' },</p>
+<p class="p1"><span class="Apple-converted-space">            </span>{ id: '2', name: 'Zoom Phone AU/NZ Metered Calling User', region: 'AU/NZ', cycle: 'Annual', price: 100.00, currency: 'AUD' },</p>
+<p class="p1"><span class="Apple-converted-space">            </span>{ id: '3', name: 'Zoom Phone US Metered Calling User', region: 'US', cycle: 'Quarterly', price: 30.00, currency: 'USD' },</p>
+<p class="p1"><span class="Apple-converted-space">            </span>{ id: '4', name: 'Zoom Phone UK Metered Calling User', region: 'UK', cycle: 'Monthly', price: 8.00, currency: 'GBP' },</p>
+<p class="p1"><span class="Apple-converted-space">            </span>{ id: '5', name: 'Zoom Phone Canada Unlimited', region: 'CA', cycle: 'Annual', price: 180.00, currency: 'CAD' },</p>
+<p class="p1"><span class="Apple-converted-space">            </span>{ id: '6', name: 'Zoom Phone Global Select', region: 'Global', cycle: 'Monthly', price: 20.00, currency: 'USD' }</p>
+<p class="p1"><span class="Apple-converted-space">        </span>];</p>
+<p class="p2"><br></p>
+<p class="p1"><span class="Apple-converted-space">        </span>let appState = {</p>
+<p class="p1"><span class="Apple-converted-space">            </span>view: 'simulation',</p>
+<p class="p1"><span class="Apple-converted-space">            </span>step: 0,</p>
+<p class="p1"><span class="Apple-converted-space">            </span>searchQuery: '',</p>
+<p class="p1"><span class="Apple-converted-space">            </span>selectedOfferIds: [],</p>
+<p class="p1"><span class="Apple-converted-space">            </span>adjustmentType: 'uplift',</p>
+<p class="p1"><span class="Apple-converted-space">            </span>percentage: 15,</p>
+<p class="p1"><span class="Apple-converted-space">            </span>reason: ''</p>
+<p class="p1"><span class="Apple-converted-space">        </span>};</p>
+<p class="p2"><br></p>
+<p class="p1"><span class="Apple-converted-space">        </span>const charts = { impact: null, approver: null, region: null, priceDist: null };</p>
+<p class="p2"><br></p>
+<p class="p1"><span class="Apple-converted-space">        </span>function init() {</p>
+<p class="p1"><span class="Apple-converted-space">            </span>goToStep(0);</p>
+<p class="p1"><span class="Apple-converted-space">            </span>updateStepIndicator();</p>
+<p class="p1"><span class="Apple-converted-space">        </span>}</p>
+<p class="p2"><br></p>
+<p class="p1"><span class="Apple-converted-space">        </span>function switchView(view) {</p>
+<p class="p1"><span class="Apple-converted-space">            </span>appState.view = view;</p>
+<p class="p1"><span class="Apple-converted-space">            </span>document.getElementById('view-simulation').classList.toggle('hidden', view !== 'simulation');</p>
+<p class="p1"><span class="Apple-converted-space">            </span>document.getElementById('view-analytics').classList.toggle('hidden', view !== 'analytics');</p>
+<p class="p2"><span class="Apple-converted-space">            </span></p>
+<p class="p1"><span class="Apple-converted-space">            </span>const btnSim = document.getElementById('btn-sim');</p>
+<p class="p1"><span class="Apple-converted-space">            </span>const btnAna = document.getElementById('btn-ana');</p>
+<p class="p2"><span class="Apple-converted-space">            </span></p>
+<p class="p1"><span class="Apple-converted-space">            </span>if (view === 'simulation') {</p>
+<p class="p1"><span class="Apple-converted-space">                </span>btnSim.className = "px-4 py-2 rounded-full text-sm font-semibold transition-colors bg-stone-100 text-slate-600 hover:bg-amber-50 hover:text-amber-700 shadow-inner";</p>
+<p class="p1"><span class="Apple-converted-space">                </span>btnAna.className = "px-4 py-2 rounded-full text-sm font-semibold transition-colors bg-white text-slate-500 hover:text-slate-800";</p>
+<p class="p1"><span class="Apple-converted-space">            </span>} else {</p>
+<p class="p1"><span class="Apple-converted-space">                </span>btnAna.className = "px-4 py-2 rounded-full text-sm font-semibold transition-colors bg-stone-100 text-slate-600 hover:bg-amber-50 hover:text-amber-700 shadow-inner";</p>
+<p class="p1"><span class="Apple-converted-space">                </span>btnSim.className = "px-4 py-2 rounded-full text-sm font-semibold transition-colors bg-white text-slate-500 hover:text-slate-800";</p>
+<p class="p1"><span class="Apple-converted-space">                </span>renderAnalyticsCharts();</p>
+<p class="p1"><span class="Apple-converted-space">            </span>}</p>
+<p class="p1"><span class="Apple-converted-space">        </span>}</p>
+<p class="p2"><br></p>
+<p class="p1"><span class="Apple-converted-space">        </span>function goToStep(step) {</p>
+<p class="p1"><span class="Apple-converted-space">            </span>document.querySelectorAll('.step-content').forEach(el =&gt; el.classList.add('hidden'));</p>
+<p class="p1"><span class="Apple-converted-space">            </span>const nextStepEl = document.getElementById(`step-${step}`);</p>
+<p class="p1"><span class="Apple-converted-space">            </span>if(nextStepEl) {</p>
+<p class="p1"><span class="Apple-converted-space">                </span>nextStepEl.classList.remove('hidden');</p>
+<p class="p1"><span class="Apple-converted-space">                </span>nextStepEl.classList.add('animate-fade-in');</p>
+<p class="p1"><span class="Apple-converted-space">            </span>}</p>
+<p class="p1"><span class="Apple-converted-space">            </span>appState.step = step;</p>
+<p class="p1"><span class="Apple-converted-space">            </span>updateStepIndicator();</p>
+<p class="p1"><span class="Apple-converted-space">            </span>if(step === 1) renderOffersTable();</p>
+<p class="p1"><span class="Apple-converted-space">            </span>if(step === 2) updateConfig();</p>
+<p class="p1"><span class="Apple-converted-space">            </span>if(step === 3) {</p>
+<p class="p1"><span class="Apple-converted-space">                </span>const approver = getApproverLogic(appState.percentage);</p>
+<p class="p1"><span class="Apple-converted-space">                </span>document.getElementById('success-approver').innerText = approver.name;</p>
+<p class="p1"><span class="Apple-converted-space">            </span>}</p>
+<p class="p1"><span class="Apple-converted-space">            </span>if(step === 4) renderApproverView();</p>
+<p class="p1"><span class="Apple-converted-space">        </span>}</p>
+<p class="p2"><br></p>
+<p class="p1"><span class="Apple-converted-space">        </span>function updateStepIndicator() {</p>
+<p class="p1"><span class="Apple-converted-space">            </span>const container = document.getElementById('step-indicator');</p>
+<p class="p1"><span class="Apple-converted-space">            </span>const steps = ['Dashboard', 'Select', 'Configure', 'Workflow', 'Approval', 'Commit'];</p>
+<p class="p1"><span class="Apple-converted-space">            </span>if(appState.step === 0 || appState.step === 5) { container.innerHTML = ''; return; }</p>
+<p class="p1"><span class="Apple-converted-space">            </span>let html = '';</p>
+<p class="p1"><span class="Apple-converted-space">            </span>steps.forEach((label, idx) =&gt; {</p>
+<p class="p1"><span class="Apple-converted-space">                </span>if(idx === 0 || idx === 5) return;</p>
+<p class="p1"><span class="Apple-converted-space">                </span>let style = idx &lt; appState.step ? "text-emerald-500 font-bold" : (idx === appState.step ? "text-amber-600 font-bold border-b-2 border-amber-600 pb-1" : "text-slate-300");</p>
+<p class="p1"><span class="Apple-converted-space">                </span>let labelText = idx &lt; appState.step ? "&amp;#10003; " + label : label;</p>
+<p class="p1"><span class="Apple-converted-space">                </span>html += `&lt;div class="flex flex-col items-center ${style}"&gt;&lt;span class="text-sm"&gt;${labelText}&lt;/span&gt;&lt;/div&gt;`;</p>
+<p class="p1"><span class="Apple-converted-space">            </span>});</p>
+<p class="p1"><span class="Apple-converted-space">            </span>container.innerHTML = html;</p>
+<p class="p1"><span class="Apple-converted-space">        </span>}</p>
+<p class="p2"><br></p>
+<p class="p1"><span class="Apple-converted-space">        </span>function renderOffersTable() {</p>
+<p class="p1"><span class="Apple-converted-space">            </span>const tbody = document.getElementById('offers-table-body');</p>
+<p class="p1"><span class="Apple-converted-space">            </span>tbody.innerHTML = '';</p>
+<p class="p1"><span class="Apple-converted-space">            </span>const filtered = OFFERS.filter(o =&gt; o.name.toLowerCase().includes(appState.searchQuery.toLowerCase()));</p>
+<p class="p1"><span class="Apple-converted-space">            </span>filtered.forEach(offer =&gt; {</p>
+<p class="p1"><span class="Apple-converted-space">                </span>const isChecked = appState.selectedOfferIds.includes(offer.id);</p>
+<p class="p1"><span class="Apple-converted-space">                </span>const tr = document.createElement('tr');</p>
+<p class="p1"><span class="Apple-converted-space">                </span>tr.className = `hover:bg-amber-50 cursor-pointer transition-colors ${isChecked ? 'bg-amber-50' : 'bg-white'}`;</p>
+<p class="p1"><span class="Apple-converted-space">                </span>tr.onclick = (e) =&gt; { if(e.target.type !== 'checkbox') toggleOffer(offer.id); };</p>
+<p class="p1"><span class="Apple-converted-space">                </span>tr.innerHTML = `&lt;td class="px-6 py-4 text-center"&gt;&lt;input type="checkbox" ${isChecked ? 'checked' : ''} onchange="toggleOffer('${offer.id}')" class="w-5 h-5 rounded border-stone-300 text-amber-600 focus:ring-amber-500"&gt;&lt;/td&gt;</p>
+<p class="p1"><span class="Apple-converted-space">                    </span>&lt;td class="px-6 py-4 font-medium text-slate-900"&gt;${offer.name}&lt;/td&gt;</p>
+<p class="p1"><span class="Apple-converted-space">                    </span>&lt;td class="px-6 py-4 text-slate-500 text-sm"&gt;${offer.region}&lt;/td&gt;</p>
+<p class="p1"><span class="Apple-converted-space">                    </span>&lt;td class="px-6 py-4 text-slate-500 text-sm"&gt;${offer.cycle}&lt;/td&gt;</p>
+<p class="p1"><span class="Apple-converted-space">                    </span>&lt;td class="px-6 py-4 text-right font-bold text-slate-700"&gt;${offer.price.toFixed(2)} ${offer.currency}&lt;/td&gt;`;</p>
+<p class="p1"><span class="Apple-converted-space">                </span>tbody.appendChild(tr);</p>
+<p class="p1"><span class="Apple-converted-space">            </span>});</p>
+<p class="p1"><span class="Apple-converted-space">            </span>updateSelectionUI();</p>
+<p class="p1"><span class="Apple-converted-space">        </span>}</p>
+<p class="p2"><br></p>
+<p class="p1"><span class="Apple-converted-space">        </span>function filterOffers() { appState.searchQuery = document.getElementById('offer-search').value; renderOffersTable(); }</p>
+<p class="p2"><br></p>
+<p class="p1"><span class="Apple-converted-space">        </span>function toggleOffer(id) {</p>
+<p class="p1"><span class="Apple-converted-space">            </span>if (appState.selectedOfferIds.includes(id)) appState.selectedOfferIds = appState.selectedOfferIds.filter(x =&gt; x !== id);</p>
+<p class="p1"><span class="Apple-converted-space">            </span>else appState.selectedOfferIds.push(id);</p>
+<p class="p1"><span class="Apple-converted-space">            </span>renderOffersTable();</p>
+<p class="p1"><span class="Apple-converted-space">        </span>}</p>
+<p class="p2"><br></p>
+<p class="p1"><span class="Apple-converted-space">        </span>function toggleSelectAll() {</p>
+<p class="p1"><span class="Apple-converted-space">            </span>const visibleIds = OFFERS.filter(o =&gt; o.name.toLowerCase().includes(appState.searchQuery.toLowerCase())).map(o =&gt; o.id);</p>
+<p class="p1"><span class="Apple-converted-space">            </span>const allSelected = visibleIds.every(id =&gt; appState.selectedOfferIds.includes(id));</p>
+<p class="p1"><span class="Apple-converted-space">            </span>if (allSelected) appState.selectedOfferIds = appState.selectedOfferIds.filter(id =&gt; !visibleIds.includes(id));</p>
+<p class="p1"><span class="Apple-converted-space">            </span>else appState.selectedOfferIds = [...new Set([...appState.selectedOfferIds, ...visibleIds])];</p>
+<p class="p1"><span class="Apple-converted-space">            </span>renderOffersTable();</p>
+<p class="p1"><span class="Apple-converted-space">        </span>}</p>
+<p class="p2"><br></p>
+<p class="p1"><span class="Apple-converted-space">        </span>function updateSelectionUI() {</p>
+<p class="p1"><span class="Apple-converted-space">            </span>document.getElementById('selection-count').innerText = `${appState.selectedOfferIds.length} Selected`;</p>
+<p class="p1"><span class="Apple-converted-space">            </span>document.getElementById('btn-step1-next').disabled = appState.selectedOfferIds.length === 0;</p>
+<p class="p1"><span class="Apple-converted-space">            </span>const visibleIds = OFFERS.filter(o =&gt; o.name.toLowerCase().includes(appState.searchQuery.toLowerCase())).map(o =&gt; o.id);</p>
+<p class="p1"><span class="Apple-converted-space">            </span>document.getElementById('select-all').checked = visibleIds.length &gt; 0 &amp;&amp; visibleIds.every(id =&gt; appState.selectedOfferIds.includes(id));</p>
+<p class="p1"><span class="Apple-converted-space">        </span>}</p>
+<p class="p2"><br></p>
+<p class="p1"><span class="Apple-converted-space">        </span>function setDirection(dir) {</p>
+<p class="p1"><span class="Apple-converted-space">            </span>appState.adjustmentType = dir;</p>
+<p class="p1"><span class="Apple-converted-space">            </span>document.getElementById('btn-uplift').className = dir === 'uplift' ? "flex-1 p-4 border-2 rounded-xl flex items-center justify-center gap-2 font-bold transition-all bg-amber-50 border-amber-500 text-amber-700 shadow-sm" : "flex-1 p-4 border-2 rounded-xl flex items-center justify-center gap-2 font-bold transition-all border-stone-200 text-slate-400 hover:border-stone-300";</p>
+<p class="p1"><span class="Apple-converted-space">            </span>document.getElementById('btn-reduction').className = dir === 'reduction' ? "flex-1 p-4 border-2 rounded-xl flex items-center justify-center gap-2 font-bold transition-all bg-orange-50 border-orange-500 text-orange-700 shadow-sm" : "flex-1 p-4 border-2 rounded-xl flex items-center justify-center gap-2 font-bold transition-all border-stone-200 text-slate-400 hover:border-stone-300";</p>
+<p class="p1"><span class="Apple-converted-space">            </span>updateConfig();</p>
+<p class="p1"><span class="Apple-converted-space">        </span>}</p>
+<p class="p2"><br></p>
+<p class="p1"><span class="Apple-converted-space">        </span>function getApproverLogic(pct) {</p>
+<p class="p1"><span class="Apple-converted-space">            </span>if (pct &lt;= 5) return { name: "James Wilson", role: "Pricing Manager", tier: "Tier 1", logic: "&lt; 5% Change. Standard Manager Approval." };</p>
+<p class="p1"><span class="Apple-converted-space">            </span>if (pct &lt;= 15) return { name: "Sarah Jenkins", role: "Regional Finance Director", tier: "Tier 2", logic: "5% - 15% Change. Requires Regional Director." };</p>
+<p class="p1"><span class="Apple-converted-space">            </span>return { name: "Robert Chen", role: "CFO", tier: "Tier 3", logic: "&gt; 15% Change. Requires Executive Sign-off." };</p>
+<p class="p1"><span class="Apple-converted-space">        </span>}</p>
+<p class="p2"><br></p>
+<p class="p1"><span class="Apple-converted-space">        </span>function checkConfigValidity() {</p>
+<p class="p1"><span class="Apple-converted-space">            </span>appState.reason = document.getElementById('reason-input').value;</p>
+<p class="p1"><span class="Apple-converted-space">            </span>document.getElementById('btn-submit-approval').disabled = appState.reason.length &lt;= 5 || appState.selectedOfferIds.length === 0;</p>
+<p class="p1"><span class="Apple-converted-space">        </span>}</p>
+<p class="p2"><br></p>
+<p class="p1"><span class="Apple-converted-space">        </span>function updateConfig() {</p>
+<p class="p1"><span class="Apple-converted-space">            </span>appState.percentage = parseInt(document.getElementById('percentage-slider').value);</p>
+<p class="p1"><span class="Apple-converted-space">            </span>document.getElementById('percentage-display').innerText = appState.percentage + '%';</p>
+<p class="p1"><span class="Apple-converted-space">            </span>const approver = getApproverLogic(appState.percentage);</p>
+<p class="p1"><span class="Apple-converted-space">            </span>document.getElementById('approver-name').innerText = approver.name;</p>
+<p class="p1"><span class="Apple-converted-space">            </span>document.getElementById('approver-role').innerText = approver.role;</p>
+<p class="p1"><span class="Apple-converted-space">            </span>document.getElementById('approver-logic').innerText = approver.logic;</p>
+<p class="p1"><span class="Apple-converted-space">            </span>renderImpactChart();</p>
+<p class="p1"><span class="Apple-converted-space">            </span>checkConfigValidity();</p>
+<p class="p1"><span class="Apple-converted-space">        </span>}</p>
+<p class="p2"><br></p>
+<p class="p1"><span class="Apple-converted-space">        </span>function renderImpactChart() {</p>
+<p class="p1"><span class="Apple-converted-space">            </span>const previewOffers = appState.selectedOfferIds.slice(0, 3).map(id =&gt; OFFERS.find(o =&gt; o.id === id));</p>
+<p class="p1"><span class="Apple-converted-space">            </span>const labels = previewOffers.map(o =&gt; o.name.split(' ').slice(2,5).join(' '));</p>
+<p class="p1"><span class="Apple-converted-space">            </span>const currentPrices = previewOffers.map(o =&gt; o.price);</p>
+<p class="p1"><span class="Apple-converted-space">            </span>const newPrices = previewOffers.map(o =&gt; {</p>
+<p class="p1"><span class="Apple-converted-space">                </span>const delta = o.price * (appState.percentage / 100);</p>
+<p class="p1"><span class="Apple-converted-space">                </span>return appState.adjustmentType === 'uplift' ? o.price + delta : o.price - delta;</p>
+<p class="p1"><span class="Apple-converted-space">            </span>});</p>
+<p class="p1"><span class="Apple-converted-space">            </span>const ctx = document.getElementById('impactChart').getContext('2d');</p>
+<p class="p1"><span class="Apple-converted-space">            </span>if(charts.impact) charts.impact.destroy();</p>
+<p class="p1"><span class="Apple-converted-space">            </span>charts.impact = new Chart(ctx, {</p>
+<p class="p1"><span class="Apple-converted-space">                </span>type: 'bar',</p>
+<p class="p1"><span class="Apple-converted-space">                </span>data: { labels: labels, datasets: [{ label: 'Current Price', data: currentPrices, backgroundColor: '#e7e5e4', borderRadius: 4 }, { label: 'Proposed Price', data: newPrices, backgroundColor: appState.adjustmentType === 'uplift' ? '#d97706' : '#f97316', borderRadius: 4 }] },</p>
+<p class="p1"><span class="Apple-converted-space">                </span>options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'bottom' } }, scales: { y: { beginAtZero: true }, x: { grid: { display: false } } } }</p>
+<p class="p1"><span class="Apple-converted-space">            </span>});</p>
+<p class="p1"><span class="Apple-converted-space">        </span>}</p>
+<p class="p2"><br></p>
+<p class="p1"><span class="Apple-converted-space">        </span>function renderApproverView() {</p>
+<p class="p1"><span class="Apple-converted-space">            </span>document.getElementById('review-dir').innerText = appState.adjustmentType.charAt(0).toUpperCase() + appState.adjustmentType.slice(1);</p>
+<p class="p1"><span class="Apple-converted-space">            </span>document.getElementById('review-pct').innerText = appState.percentage + '%';</p>
+<p class="p1"><span class="Apple-converted-space">            </span>document.getElementById('review-reason').innerText = `"${appState.reason}"`;</p>
+<p class="p1"><span class="Apple-converted-space">            </span>const ctx = document.getElementById('approverChart').getContext('2d');</p>
+<p class="p1"><span class="Apple-converted-space">            </span>if(charts.approver) charts.approver.destroy();</p>
+<p class="p1"><span class="Apple-converted-space">            </span>charts.approver = new Chart(ctx, {</p>
+<p class="p1"><span class="Apple-converted-space">                </span>type: 'doughnut',</p>
+<p class="p1"><span class="Apple-converted-space">                </span>data: { labels: ['Approved Increase', 'Base Price'], datasets: [{ data: [appState.percentage, 100], backgroundColor: ['#d97706', '#e7e5e4'], borderWidth: 0 }] },</p>
+<p class="p1"><span class="Apple-converted-space">                </span>options: { responsive: true, maintainAspectRatio: false, cutout: '70%', plugins: { legend: { display: false } } }</p>
+<p class="p1"><span class="Apple-converted-space">            </span>});</p>
+<p class="p1"><span class="Apple-converted-space">        </span>}</p>
+<p class="p2"><br></p>
+<p class="p1"><span class="Apple-converted-space">        </span>function renderAnalyticsCharts() {</p>
+<p class="p1"><span class="Apple-converted-space">            </span>const regions = {}; OFFERS.forEach(o =&gt; { regions[o.region] = (regions[o.region] || 0) + 1; });</p>
+<p class="p1"><span class="Apple-converted-space">            </span>const ctx1 = document.getElementById('regionChart').getContext('2d');</p>
+<p class="p1"><span class="Apple-converted-space">            </span>if(charts.region) charts.region.destroy();</p>
+<p class="p1"><span class="Apple-converted-space">            </span>charts.region = new Chart(ctx1, {</p>
+<p class="p1"><span class="Apple-converted-space">                </span>type: 'doughnut',</p>
+<p class="p1"><span class="Apple-converted-space">                </span>data: { labels: Object.keys(regions), datasets: [{ data: Object.values(regions), backgroundColor: ['#475569', '#d97706', '#0ea5e9', '#64748b', '#f59e0b'], borderWidth: 0 }] },</p>
+<p class="p1"><span class="Apple-converted-space">                </span>options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'right' } } }</p>
+<p class="p1"><span class="Apple-converted-space">            </span>});</p>
+<p class="p1"><span class="Apple-converted-space">            </span>const ctx2 = document.getElementById('priceDistChart').getContext('2d');</p>
+<p class="p1"><span class="Apple-converted-space">            </span>if(charts.priceDist) charts.priceDist.destroy();</p>
+<p class="p1"><span class="Apple-converted-space">            </span>let low = 0, med = 0, high = 0; OFFERS.forEach(o =&gt; { if(o.price &lt; 20) low++; else if (o.price &lt; 100) med++; else high++; });</p>
+<p class="p1"><span class="Apple-converted-space">            </span>charts.priceDist = new Chart(ctx2, {</p>
+<p class="p1"><span class="Apple-converted-space">                </span>type: 'bar',</p>
+<p class="p1"><span class="Apple-converted-space">                </span>data: { labels: ['Budget (&lt;$20)', 'Standard ($20-$100)', 'Premium (&gt;$100)'], datasets: [{ label: 'Number of Offers', data: [low, med, high], backgroundColor: '#64748b', borderRadius: 6 }] },</p>
+<p class="p1"><span class="Apple-converted-space">                </span>options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true, ticks: { stepSize: 1 } }, x: { grid: { display: false } } } }</p>
+<p class="p1"><span class="Apple-converted-space">            </span>});</p>
+<p class="p1"><span class="Apple-converted-space">        </span>}</p>
+<p class="p2"><br></p>
+<p class="p1"><span class="Apple-converted-space">        </span>window.onload = init;</p>
+<p class="p1"><span class="Apple-converted-space">    </span>&lt;/script&gt;</p>
+<p class="p1">&lt;/body&gt;</p>
+<p class="p1">&lt;/html&gt;</p>
+</body>
+</html>
